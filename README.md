@@ -53,15 +53,11 @@ pip install -r requirements.txt
 python app.py
 ```
 
-## Build standalone `.exe`
+## Building from source
 
-```powershell
-.\build.ps1
-```
+Run **`build.bat`** (double-click it, or run it from a command prompt in this folder). It needs Python 3.13 or newer on the PATH; it sets up a local `.venv`, installs the requirements and PyInstaller, and builds `dist\AudioCapture.exe`.
 
-Output: `dist\AudioCapture.exe`
-
-Pre-built Windows builds are published on [GitHub Releases](https://github.com/NeHeGL/Audio-Capture/releases) (zip contains `AudioCapture.exe` and this README).
+Releases are made the same way: the GitHub **Release** workflow (`.github/workflows/release.yml`, run from the Actions tab with a version such as `v1.2.3`) runs `build.bat`, then publishes `Audio-Capture-vX.Y.Z-windows-x64.zip` holding the program, `README.md` and `app_image.jpg`.
 
 ## How loopback differs from a microphone
 
