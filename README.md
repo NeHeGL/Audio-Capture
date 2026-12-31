@@ -1,21 +1,10 @@
 # Audio Capture (Speaker Loopback)
 
-## Easy setup (from the source code)
+## Setup (from the source code)
 
-Download the source (**Code**, then **Download ZIP**) and unzip it. Then:
-
-- **Windows:** double-click `setup.bat`.
-- **Linux and macOS:** run `sh setup.sh`.
-
-A small window offers **Start app**, **Build single program**, **Add shortcuts** and **Install / repair**. It installs what is needed, and asks before installing Python or other tools.
-
-![Audio Capture](app_image.jpg)
-
-**2026 Jeff Molofee (NeHe)**
-
-Records what your PC is actually playing through speakers or headphones — **not** what a microphone hears in the room.
-
-Runs on Windows, Linux and macOS. **Windows** is tested most. **Linux** is tested on Ubuntu. **macOS** is untested.
+Run `setup.bat` (Windows) or `sh setup.sh` (Linux, macOS). It prepares everything the first time, then lets you **start the app** or **build an .exe**.
+macOS is untested.
+On macOS you also need the BlackHole driver.
 
 ## Why?
 
@@ -50,7 +39,7 @@ On Windows this app uses **WASAPI loopback**: a capture stream taken from your *
 ## Requirements
 
 - **Windows 10/11**, or
-- **Linux** with PulseAudio or PipeWire and the `pulseaudio-utils` package (`build_linux.sh` installs it on Ubuntu and Debian), or
+- **Linux** with PulseAudio or PipeWire and the `pulseaudio-utils` package (`setup.sh` installs it on Ubuntu and Debian), or
 - **macOS** with [BlackHole](https://github.com/ExistentialAudio/BlackHole) (macOS cannot record its own speaker output; send the sound to BlackHole and record that)
 - Python **3.11+** if building from source
 
@@ -60,29 +49,6 @@ On Windows this app uses **WASAPI loopback**: a capture stream taken from your *
 2. Click **Record**, play audio on the PC, then **Stop**.
 3. Drag the trim handles, preview with **Play** (or Space).
 4. Choose a format and click **Export…**.
-
-## Run from source
-
-```powershell
-cd Audio-Capture
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python app.py
-```
-
-## Building from source
-
-Run **`build_windows.bat`** (double-click it, or run it from a command prompt in this folder). It needs Python 3.13 or newer on the PATH; it sets up a local `.venv`, installs the requirements and PyInstaller, and builds `dist\AudioCapture.exe`.
-
-Releases are made the same way: the GitHub **Release** workflow (`.github/workflows/release.yml`, run from the Actions tab with a version such as `v1.2.3`) runs `build_windows.bat`, then publishes `Audio-Capture-vX.Y.Z-windows-x64.zip` holding the program, `README.md`, `LICENSE` and `app_image.jpg`.
-
-### Linux and macOS
-
-```sh
-sh build_linux.sh    # builds dist/AudioCapture
-sh build_mac.sh      # macOS, untested: needs Python with Tk
-```
 
 ## How loopback differs from a microphone
 
