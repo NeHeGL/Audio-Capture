@@ -1,8 +1,10 @@
 # Audio Capture (Speaker Loopback)
 
+**Runs on Windows, Mac and Linux.** Ready-made downloads for each are on the [Releases page](https://github.com/NeHeGL/Audio-Capture/releases/latest). The Mac version hasn't been tried on a real Mac: if you have one, please test it and open an issue.
+
 ## Setup (from the source code)
 
-To build the Linux and Mac version, download the source code first: **Code**, then **Download ZIP** (or `git clone`). The release download is only the Windows program.
+You only need this if you'd rather build it yourself: download the source code (**Code**, then **Download ZIP**, or `git clone`).
 
 Run `setup.bat` (Windows) or `sh setup.sh` (Linux, macOS). It prepares everything the first time, then lets you **start the app** or **build an .exe**.
 macOS is untested.
