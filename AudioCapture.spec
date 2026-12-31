@@ -1,9 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
+import sys
+
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('icon.ico', '.')]
+datas = [('icon.ico', '.'), ('icon.png', '.')]
 binaries = []
-hiddenimports = []
+# customtkinter draws through Pillow's Tk bridge, which PyInstaller misses on Linux
+hiddenimports = ['PIL._tkinter_finder'] if sys.platform != 'win32' else []
 tmp_ret = collect_all('customtkinter')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 tmp_ret = collect_all('soundfile')
@@ -44,5 +47,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='icon.ico',
+    icon='icon.ico' if sys.platform == 'win32' else None,
 )

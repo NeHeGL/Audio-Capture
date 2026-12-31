@@ -10,7 +10,8 @@ from tkinter import filedialog, messagebox
 import customtkinter as ctk
 import numpy as np
 
-from capture import LoopbackDevice, LoopbackRecorder, default_loopback_device_index, list_loopback_devices
+from capture import (LoopbackDevice, LoopbackRecorder, backend, default_loopback_device_index,
+                     list_loopback_devices)
 from audio_util import apply_gain_db, peak_dbfs
 from export_audio import SAVE_FILETYPES, export_file
 from playback import AudioPlayer
@@ -58,12 +59,21 @@ class AudioCaptureApp(ctk.CTk):
         self._stopping = False
 
         self._build_ui()
+        if sys.platform != "win32":  # fonts are taller there; make room for the last row
+            self.update_idletasks()
+            self.geometry(f"660x{max(452, self.winfo_reqheight())}")
         self._refresh_devices()
         self.bind("<space>", lambda _e: self._toggle_play())
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._apply_window_icon()
 
     def _apply_window_icon(self) -> None:
+        if sys.platform != "win32":
+            png = _app_base_dir() / "icon.png"
+            if png.is_file():
+                self._icon_image = tk.PhotoImage(file=str(png))
+                self.iconphoto(True, self._icon_image)
+            return
         ico = _app_base_dir() / "icon.ico"
         if not ico.is_file():
             return
@@ -90,7 +100,7 @@ class AudioCaptureApp(ctk.CTk):
 
         header = ctk.CTkLabel(
             self,
-            text="Records what you hear (WASAPI loopback — not the microphone).",
+            text=backend.SOURCE_NOTE,
             wraplength=600,
             justify="left",
         )
@@ -151,7 +161,7 @@ class AudioCaptureApp(ctk.CTk):
         self._gain_value.pack(side="left", padx=(0, 12))
         ctk.CTkLabel(
             self,
-            text="Use the loopback device that matches your active playback output.",
+            text=backend.DEVICE_HINT,
             font=ctk.CTkFont(size=11),
             text_color="gray",
             wraplength=628,
@@ -302,7 +312,7 @@ class AudioCaptureApp(ctk.CTk):
         self._set_play_button(False)
         dev = self._selected_device_index()
         if dev is None:
-            messagebox.showerror("Device", "No WASAPI loopback device found. Enable stereo mix or use default output.")
+            messagebox.showerror("Device", backend.NO_DEVICE)
             return
         self._samples = np.zeros((0, 2), dtype=np.float32)
         self._raw_samples = np.zeros((0, 2), dtype=np.float32)
@@ -338,6 +348,7 @@ class AudioCaptureApp(ctk.CTk):
             if recorder:
                 raw = recorder.stop_and_join()
                 sample_rate = recorder.sample_rate
+            problem = recorder.error if recorder else ""
 
             def on_main() -> None:
                 if not self.winfo_exists():
@@ -349,6 +360,8 @@ class AudioCaptureApp(ctk.CTk):
                 self._stopping = False
                 self._record_btn.configure(state="normal")
                 self._status.configure(text="Stopped", text_color="gray")
+                if problem:
+                    messagebox.showerror("Recording failed", problem)
 
             self.after(0, on_main)
 

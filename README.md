@@ -6,21 +6,28 @@
 
 Records what your PC is actually playing through speakers or headphones — **not** what a microphone hears in the room.
 
+Runs on Windows, Linux and macOS. **Windows** is tested most. **Linux** is tested on Ubuntu. **macOS** is untested.
+
 ## Why?
 
 Recording “system audio” the usual way means pointing a mic at your speakers or enabling fragile workarounds like **Stereo Mix**. You pick up room noise, keyboard clicks, fan hum, and uneven levels.
 
-This app uses Windows **WASAPI loopback**: a capture stream taken from your **playback device** (the same path Windows uses for output). You get a clean digital copy of browser tabs, games, calls, and music — with no microphone in the chain and no background sounds from your environment.
+On Windows this app uses **WASAPI loopback**: a capture stream taken from your **playback device** (the same path Windows uses for output). You get a clean digital copy of browser tabs, games, calls, and music — with no microphone in the chain and no background sounds from your environment.
 
 ## Features
 
-- **Speaker loopback capture** via [PyAudioWPatch](https://github.com/s0d3s/PyAudioWPatch) (WASAPI loopback devices)
+- **Speaker loopback capture**: WASAPI loopback on Windows (via [PyAudioWPatch](https://github.com/s0d3s/PyAudioWPatch)), the output monitor of PulseAudio or PipeWire on Linux, a loopback driver on macOS
 - Live level meter while recording
 - **Trim** start/end on an interactive timeline, then **preview** the selection (Space = play/stop)
 - **Gain** adjustment (−6 to +24 dB) with peak readout
 - Export trimmed audio: **WAV**, **OGG**, **OGA**, **FLAC**, **MP3**, **AIFF**, **AU** (via libsndfile / soundfile)
 
 ## What's New
+
+### Next release
+
+- **Added:** Linux and macOS builds.
+- **Fixed:** Stop no longer takes five seconds when nothing is playing.
 
 ### v1.0.1
 
@@ -33,7 +40,9 @@ This app uses Windows **WASAPI loopback**: a capture stream taken from your **pl
 
 ## Requirements
 
-- **Windows 10/11** (WASAPI loopback is Windows-specific)
+- **Windows 10/11**, or
+- **Linux** with PulseAudio or PipeWire and the `pulseaudio-utils` package (`build_linux.sh` installs it on Ubuntu and Debian), or
+- **macOS** with [BlackHole](https://github.com/ExistentialAudio/BlackHole) (macOS cannot record its own speaker output; send the sound to BlackHole and record that)
 - Python **3.11+** if building from source
 
 ## Usage
@@ -59,13 +68,20 @@ Run **`build_windows.bat`** (double-click it, or run it from a command prompt in
 
 Releases are made the same way: the GitHub **Release** workflow (`.github/workflows/release.yml`, run from the Actions tab with a version such as `v1.2.3`) runs `build_windows.bat`, then publishes `Audio-Capture-vX.Y.Z-windows-x64.zip` holding the program, `README.md`, `LICENSE` and `app_image.jpg`.
 
+### Linux and macOS
+
+```sh
+sh build_linux.sh    # builds dist/AudioCapture
+sh build_mac.sh      # macOS, untested: needs Python with Tk
+```
+
 ## How loopback differs from a microphone
 
 | Approach | What you capture | Typical problems |
 |----------|------------------|------------------|
 | Microphone | Airborne sound in the room | Background noise, bleed, uneven level |
 | Stereo Mix (legacy) | Mixed desktop audio (driver-dependent) | Often missing, disabled, or low quality |
-| **WASAPI loopback** (this app) | Digital stream from the playback device | Windows only; pick the correct loopback device |
+| **WASAPI loopback** (this app) | Digital stream from the playback device | Pick the correct loopback device; macOS needs a driver |
 
 ## License
 

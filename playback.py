@@ -5,7 +5,7 @@ import threading
 from typing import Callable
 
 import numpy as np
-import pyaudiowpatch as pyaudio
+from capture import backend
 
 
 class AudioPlayer:
@@ -50,39 +50,24 @@ class AudioPlayer:
         self._playing = True
 
         def _run() -> None:
-            pa = pyaudio.PyAudio()
-            stream = None
+            output = None
             try:
-                stream = pa.open(
-                    format=pyaudio.paFloat32,
-                    channels=channels,
-                    rate=sample_rate,
-                    output=True,
-                )
+                output = backend.Output(sample_rate, channels)
                 chunk_frames = 1024
-                interleaved = clip.reshape(-1)
                 pos = 0
-                total = interleaved.size
-                frames_done = 0
                 if on_progress:
                     on_progress(start_sec)
-                while pos < total and not self._stop.is_set():
-                    frame_bytes = chunk_frames * channels
-                    end = min(pos + frame_bytes, total)
-                    stream.write(interleaved[pos:end].tobytes())
-                    frames_this = (end - pos) // channels
-                    frames_done += frames_this
-                    pos = end
+                while pos < clip.shape[0] and not self._stop.is_set():
+                    block = clip[pos : pos + chunk_frames]
+                    output.write(block)
+                    pos += block.shape[0]
                     if on_progress:
-                        on_progress(start_sec + frames_done / sample_rate)
+                        on_progress(start_sec + pos / sample_rate)
+            except OSError:
+                pass
             finally:
-                if stream:
-                    try:
-                        stream.stop_stream()
-                        stream.close()
-                    except OSError:
-                        pass
-                pa.terminate()
+                if output:
+                    output.close(abort=self._stop.is_set())
                 self._playing = False
                 if on_finished:
                     on_finished()

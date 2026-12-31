@@ -1,86 +1,25 @@
-"""WASAPI loopback capture (playback device / speakers)."""
+"""Record what the computer is playing. The part that differs per system is in backend_*.py."""
 from __future__ import annotations
 
 import queue
+import sys
 import threading
-from dataclasses import dataclass
 from typing import Callable
 
 import numpy as np
-import pyaudiowpatch as pyaudio
 
 from audio_util import downmix_stereo
 
+if sys.platform == "win32":
+    import backend_windows as backend
+elif sys.platform == "darwin":
+    import backend_mac as backend
+else:
+    import backend_linux as backend
 
-@dataclass
-class LoopbackDevice:
-    index: int
-    name: str
-    default_sample_rate: float
-    max_input_channels: int
-
-
-def list_loopback_devices() -> list[LoopbackDevice]:
-    pa = pyaudio.PyAudio()
-    try:
-        devices: list[LoopbackDevice] = []
-        seen: set[int] = set()
-        try:
-            for info in pa.get_loopback_device_info_generator():
-                idx = int(info["index"])
-                if idx in seen:
-                    continue
-                seen.add(idx)
-                devices.append(
-                    LoopbackDevice(
-                        index=idx,
-                        name=info["name"],
-                        default_sample_rate=float(info["defaultSampleRate"]),
-                        max_input_channels=int(info["maxInputChannels"]),
-                    )
-                )
-        except (OSError, AttributeError):
-            pass
-        if devices:
-            return devices
-        try:
-            wasapi_info = pa.get_host_api_info_by_type(pyaudio.paWASAPI)
-        except OSError:
-            return []
-        for i in range(pa.get_device_count()):
-            info = pa.get_device_info_by_index(i)
-            if info.get("hostApi") != wasapi_info["index"]:
-                continue
-            if info.get("maxInputChannels", 0) < 1:
-                continue
-            if "loopback" in info["name"].lower():
-                devices.append(
-                    LoopbackDevice(
-                        index=i,
-                        name=info["name"],
-                        default_sample_rate=float(info["defaultSampleRate"]),
-                        max_input_channels=int(info["maxInputChannels"]),
-                    )
-                )
-        return devices
-    finally:
-        pa.terminate()
-
-
-def default_loopback_device_index() -> int | None:
-    pa = pyaudio.PyAudio()
-    try:
-        wasapi_info = pa.get_host_api_info_by_type(pyaudio.paWASAPI)
-        default_speakers = pa.get_device_info_by_index(wasapi_info["defaultOutputDevice"])
-        for loopback in pa.get_loopback_device_info_generator():
-            if default_speakers["name"] in loopback["name"]:
-                return int(loopback["index"])
-    except (OSError, ValueError, KeyError):
-        pass
-    finally:
-        pa.terminate()
-    devices = list_loopback_devices()
-    return devices[0].index if devices else None
+LoopbackDevice = backend.LoopbackDevice
+list_loopback_devices = backend.list_loopback_devices
+default_loopback_device_index = backend.default_loopback_device_index
 
 
 class LoopbackRecorder:
@@ -93,14 +32,14 @@ class LoopbackRecorder:
         self._device_index = device_index
         self._on_level = on_level
         self._block_duration_sec = block_duration_sec
-        self._pa: pyaudio.PyAudio | None = None
-        self._stream: pyaudio.Stream | None = None
+        self._source = None
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self._chunks: queue.Queue[np.ndarray] = queue.Queue()
         self._frames_captured = 0
         self._sample_rate = 48000
         self._channels = 2
+        self.error = ""
 
     @property
     def sample_rate(self) -> int:
@@ -129,6 +68,9 @@ class LoopbackRecorder:
 
     def stop_and_join(self) -> np.ndarray:
         self._stop.set()
+        source = self._source
+        if source:
+            source.interrupt()
         if self._thread:
             self._thread.join(timeout=5.0)
         parts: list[np.ndarray] = []
@@ -142,45 +84,25 @@ class LoopbackRecorder:
         return np.concatenate(parts, axis=0)
 
     def _run(self) -> None:
-        pa = pyaudio.PyAudio()
-        self._pa = pa
+        source = None
         try:
-            info = pa.get_device_info_by_index(self._device_index)
-            self._sample_rate = int(info["defaultSampleRate"])
-            open_channels = int(info["maxInputChannels"])
-            if open_channels < 1:
-                open_channels = 2
-            self._channels = open_channels
-            frames_per_buffer = int(self._sample_rate * self._block_duration_sec)
-            # int24/32 paths via float on some drivers are quieter; int16 loopback is full-scale on Windows.
-            stream = pa.open(
-                format=pyaudio.paInt16,
-                channels=open_channels,
-                rate=self._sample_rate,
-                input=True,
-                input_device_index=self._device_index,
-                frames_per_buffer=frames_per_buffer,
-            )
-            self._stream = stream
+            source = backend.Source(self._device_index, self._block_duration_sec)
+            self._source = source
+            self._sample_rate = source.sample_rate
+            self._channels = source.channels
             while not self._stop.is_set():
-                try:
-                    data = stream.read(frames_per_buffer, exception_on_overflow=False)
-                except OSError:
+                arr = source.read()
+                if arr is None:
                     break
-                arr = np.frombuffer(data, dtype=np.int16).astype(np.float32) / 32768.0
-                arr = downmix_stereo(arr.reshape(-1, open_channels))
+                arr = downmix_stereo(arr)
                 self._frames_captured += arr.shape[0]
                 self._chunks.put(arr)
                 if self._on_level:
                     peak = float(np.max(np.abs(arr))) if arr.size else 0.0
                     self._on_level(peak)
+        except Exception as e:  # shown by the window when recording stops
+            self.error = str(e)
         finally:
-            if self._stream:
-                try:
-                    self._stream.stop_stream()
-                    self._stream.close()
-                except OSError:
-                    pass
-                self._stream = None
-            pa.terminate()
-            self._pa = None
+            self._source = None
+            if source:
+                source.close()
