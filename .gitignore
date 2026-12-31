@@ -16,3 +16,6 @@ env/
 .DS_Store
 Thumbs.db
 .venv-unix/
+
+# code graph cache
+graphify-out/
