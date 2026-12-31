@@ -1,5 +1,14 @@
 # Audio Capture (Speaker Loopback)
 
+## Easy setup (from the source code)
+
+Download the source (**Code**, then **Download ZIP**) and unzip it. Then:
+
+- **Windows:** double-click `setup.bat`.
+- **Linux and macOS:** run `sh setup.sh`.
+
+A small window offers **Start app**, **Build single program**, **Add shortcuts** and **Install / repair**. It installs what is needed, and asks before installing Python or other tools.
+
 ![Audio Capture](app_image.jpg)
 
 **2026 Jeff Molofee (NeHe)**
