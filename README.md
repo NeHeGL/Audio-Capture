@@ -2,6 +2,8 @@
 
 ## Setup (from the source code)
 
+To build the Linux and Mac version, download the source code first: **Code**, then **Download ZIP** (or `git clone`). The release download is only the Windows program.
+
 Run `setup.bat` (Windows) or `sh setup.sh` (Linux, macOS). It prepares everything the first time, then lets you **start the app** or **build an .exe**.
 macOS is untested.
 On macOS you also need the BlackHole driver.
