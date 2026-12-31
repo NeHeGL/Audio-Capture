@@ -24,7 +24,7 @@ On Windows this app uses **WASAPI loopback**: a capture stream taken from your *
 
 ## What's New
 
-### Next release
+### v2.0.0
 
 - **Added:** Linux and macOS builds.
 - **Fixed:** Stop no longer takes five seconds when nothing is playing.
